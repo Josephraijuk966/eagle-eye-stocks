@@ -6,6 +6,8 @@ import 'pages/login_page.dart';
 import 'pages/signup_page.dart';
 import 'pages/dashboard_page.dart';
 import 'pages/stock_detail_page.dart';
+import 'pages/watchlist_page.dart';
+import 'pages/orders_page.dart';
 import 'pages/not_found_page.dart';
 import 'services/auth_service.dart';
 
@@ -49,6 +51,10 @@ class StockTradeApp extends StatelessWidget {
             return MaterialPageRoute(builder: (_) => SignUpPage());
           case '/dashboard':
             return MaterialPageRoute(builder: (_) => DashboardPage());
+          case '/watchlist':
+            return MaterialPageRoute(builder: (_) => WatchlistPage());
+          case '/orders':
+            return MaterialPageRoute(builder: (_) => OrdersPage());
           case '/stock':
             final arguments = settings.arguments as Map<String, dynamic>;
             return MaterialPageRoute(

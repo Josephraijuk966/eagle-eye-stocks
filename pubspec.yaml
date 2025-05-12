@@ -18,11 +18,30 @@ dependencies:
   syncfusion_flutter_charts: ^22.1.37
   flutter_svg: ^2.0.5
   font_awesome_flutter: ^10.4.0
+  # Navigation
+  go_router: ^10.1.2
+  # UI components
+  flutter_slidable: ^3.0.0
+  shimmer: ^3.0.0
+  # State management enhancements
+  equatable: ^2.0.5
+  # Local storage
+  sqflite: ^2.3.0
+  path: ^1.8.3
+  # Animations
+  lottie: ^2.6.0
+  # Notifications
+  flutter_local_notifications: ^15.1.1
+  # Connectivity
+  connectivity_plus: ^5.0.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^2.0.1
+  # Testing
+  mockito: ^5.4.2
+  build_runner: ^2.4.6
 
 flutter:
   uses-material-design: true

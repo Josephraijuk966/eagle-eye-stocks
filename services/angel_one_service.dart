@@ -4,21 +4,30 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/stock.dart';
+import '../utils/network_utils.dart';
 
 class AngelOneService {
-  // Angel One API base URL
-  final String baseUrl = 'https://apiconnect.angelbroking.com/rest/secure/angelbroking/';
+  // SmartAPI base URL
+  final String baseUrl = 'https://apiconnect.angelone.in';
   
   // Store the JWT token
   String? _authToken;
   
   // Device information
-  final String _localIp = "192.168.1.1"; // This should be dynamically retrieved
-  final String _publicIp = "0.0.0.0"; // This should be dynamically retrieved
-  final String _macAddress = "XX:XX:XX:XX:XX:XX"; // This should be dynamically retrieved
+  String _localIp = "127.0.0.1";
+  String _publicIp = "0.0.0.0";
+  String _macAddress = "00:00:00:00:00:00";
   
   // API Key from Angel One
-  final String _apiKey = "YOUR_ANGEL_ONE_API_KEY"; // Replace with your API key
+  final String _apiKey = "YOUR_SMARTAPI_KEY"; // Replace with your API key
+  
+  // Initialize network info
+  Future<void> initNetworkInfo() async {
+    final networkInfo = await NetworkUtils.getNetworkInfo();
+    _localIp = networkInfo['localIp'] ?? "127.0.0.1";
+    _publicIp = networkInfo['publicIp'] ?? "0.0.0.0";
+    _macAddress = networkInfo['macAddress'] ?? "00:00:00:00:00:00";
+  }
   
   // Get stored token
   Future<String?> getToken() async {
@@ -43,8 +52,13 @@ class AngelOneService {
     await prefs.remove('angel_one_token');
   }
   
-  // Build headers for API requests
+  // Build headers for API requests as per SmartAPI specs
   Future<Map<String, String>> _getHeaders({bool withAuth = true}) async {
+    // Ensure network info is initialized
+    if (_localIp == "127.0.0.1" && _publicIp == "0.0.0.0") {
+      await initNetworkInfo();
+    }
+    
     Map<String, String> headers = {
       'Content-Type': 'application/json',
       'X-ClientLocalIP': _localIp,
@@ -66,10 +80,23 @@ class AngelOneService {
     return headers;
   }
   
+  // Handle API response
+  Map<String, dynamic> _handleResponse(http.Response response) {
+    final data = jsonDecode(response.body);
+    
+    if (response.statusCode == 200 && data['status'] == true) {
+      return data;
+    } else {
+      throw Exception(data['message'] ?? 'API request failed: ${response.statusCode}');
+    }
+  }
+  
   // Login method
   Future<Map<String, dynamic>> login(String username, String password) async {
     try {
-      final url = Uri.parse('${baseUrl}user/v1/loginByPassword');
+      await initNetworkInfo(); // Ensure network info is up-to-date
+      
+      final url = Uri.parse('$baseUrl/rest/auth/angelbroking/user/v1/loginByPassword');
       final headers = await _getHeaders(withAuth: false);
       
       final response = await http.post(
@@ -81,7 +108,7 @@ class AngelOneService {
         }),
       );
       
-      final data = jsonDecode(response.body);
+      final data = _handleResponse(response);
       
       if (data['status'] == true && data['data'] != null) {
         // Store the token
@@ -93,7 +120,7 @@ class AngelOneService {
         throw Exception(data['message'] ?? 'Login failed');
       }
     } catch (e) {
-      // Handle network errors and exceptions
+      print("Login error: $e");
       rethrow;
     }
   }
@@ -101,11 +128,11 @@ class AngelOneService {
   // Get user profile
   Future<Map<String, dynamic>> getProfile() async {
     try {
-      final url = Uri.parse('${baseUrl}user/v1/getProfile');
+      final url = Uri.parse('$baseUrl/rest/secure/angelbroking/user/v1/getProfile');
       final headers = await _getHeaders();
       
       final response = await http.get(url, headers: headers);
-      final data = jsonDecode(response.body);
+      final data = _handleResponse(response);
       
       if (data['status'] == true) {
         return data['data'];
@@ -113,6 +140,7 @@ class AngelOneService {
         throw Exception(data['message'] ?? 'Failed to fetch profile');
       }
     } catch (e) {
+      print("Get profile error: $e");
       rethrow;
     }
   }
@@ -120,7 +148,7 @@ class AngelOneService {
   // Get market data (quotes)
   Future<List<Stock>> getMarketData(List<String> symbols) async {
     try {
-      final url = Uri.parse('${baseUrl}market/v1/quote/');
+      final url = Uri.parse('$baseUrl/rest/secure/angelbroking/market/v1/quote');
       final headers = await _getHeaders();
       
       final response = await http.post(
@@ -134,26 +162,27 @@ class AngelOneService {
         }),
       );
       
-      final data = jsonDecode(response.body);
+      final data = _handleResponse(response);
       
       if (data['status'] == true && data['data'] != null) {
-        // Parse market data into Stock objects
-        final List<dynamic> quotes = data['data'];
-        return quotes.map((quote) {
-          return Stock(
+        List<Stock> stocks = [];
+        for (var quote in data['data']) {
+          stocks.add(Stock(
             id: quote['symbolToken'],
             symbol: quote['tradingSymbol'],
-            name: quote['symbolName'],
+            name: quote['symbolName'] ?? quote['tradingSymbol'],
             currentPrice: double.tryParse(quote['lastPrice'].toString()) ?? 0.0,
             previousClose: double.tryParse(quote['previousClose'].toString()) ?? 0.0,
             change: double.tryParse(quote['change'].toString()) ?? 0.0,
             changePercent: double.tryParse(quote['pChange'].toString()) ?? 0.0,
-          );
-        }).toList();
+          ));
+        }
+        return stocks;
       } else {
         throw Exception(data['message'] ?? 'Failed to fetch market data');
       }
     } catch (e) {
+      print("Get market data error: $e");
       rethrow;
     }
   }
@@ -170,7 +199,7 @@ class AngelOneService {
     String? validity, // DAY, IOC, etc.
   }) async {
     try {
-      final url = Uri.parse('${baseUrl}order/v1/placeOrder');
+      final url = Uri.parse('$baseUrl/rest/secure/angelbroking/order/v1/placeOrder');
       final headers = await _getHeaders();
       
       final Map<String, dynamic> body = {
@@ -195,14 +224,9 @@ class AngelOneService {
         body: jsonEncode(body),
       );
       
-      final data = jsonDecode(response.body);
-      
-      if (data['status'] == true) {
-        return data['data'];
-      } else {
-        throw Exception(data['message'] ?? 'Order placement failed');
-      }
+      return _handleResponse(response);
     } catch (e) {
+      print("Place order error: $e");
       rethrow;
     }
   }
@@ -210,11 +234,11 @@ class AngelOneService {
   // Get order history
   Future<List<dynamic>> getOrderHistory() async {
     try {
-      final url = Uri.parse('${baseUrl}order/v1/getOrderHistory');
+      final url = Uri.parse('$baseUrl/rest/secure/angelbroking/order/v1/getOrderHistory');
       final headers = await _getHeaders();
       
       final response = await http.get(url, headers: headers);
-      final data = jsonDecode(response.body);
+      final data = _handleResponse(response);
       
       if (data['status'] == true && data['data'] != null) {
         return data['data'];
@@ -222,6 +246,7 @@ class AngelOneService {
         throw Exception(data['message'] ?? 'Failed to fetch order history');
       }
     } catch (e) {
+      print("Get order history error: $e");
       rethrow;
     }
   }
@@ -229,11 +254,11 @@ class AngelOneService {
   // Get holdings
   Future<List<dynamic>> getHoldings() async {
     try {
-      final url = Uri.parse('${baseUrl}portfolio/v1/getRMSHoldings');
+      final url = Uri.parse('$baseUrl/rest/secure/angelbroking/portfolio/v1/holdings');
       final headers = await _getHeaders();
       
       final response = await http.get(url, headers: headers);
-      final data = jsonDecode(response.body);
+      final data = _handleResponse(response);
       
       if (data['status'] == true && data['data'] != null) {
         return data['data'];
@@ -241,6 +266,27 @@ class AngelOneService {
         throw Exception(data['message'] ?? 'Failed to fetch holdings');
       }
     } catch (e) {
+      print("Get holdings error: $e");
+      rethrow;
+    }
+  }
+  
+  // Get positions
+  Future<List<dynamic>> getPositions() async {
+    try {
+      final url = Uri.parse('$baseUrl/rest/secure/angelbroking/order/v1/getPosition');
+      final headers = await _getHeaders();
+      
+      final response = await http.get(url, headers: headers);
+      final data = _handleResponse(response);
+      
+      if (data['status'] == true && data['data'] != null) {
+        return data['data'];
+      } else {
+        throw Exception(data['message'] ?? 'Failed to fetch positions');
+      }
+    } catch (e) {
+      print("Get positions error: $e");
       rethrow;
     }
   }
@@ -248,18 +294,24 @@ class AngelOneService {
   // Logout method
   Future<bool> logout() async {
     try {
-      final url = Uri.parse('${baseUrl}user/v1/logout');
+      final url = Uri.parse('$baseUrl/rest/secure/angelbroking/user/v1/logout');
       final headers = await _getHeaders();
       
-      final response = await http.post(url, headers: headers);
-      final data = jsonDecode(response.body);
+      final response = await http.post(
+        url,
+        headers: headers,
+        body: jsonEncode({}),
+      );
       
-      // Clear local token regardless of response
+      final data = _handleResponse(response);
+      
+      // Clear local token
       await clearToken();
       
       return data['status'] == true;
     } catch (e) {
       // Still clear token on error
+      print("Logout error: $e");
       await clearToken();
       return false;
     }

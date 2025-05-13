@@ -1,3 +1,4 @@
+
 import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,18 +8,30 @@ import 'angel_one_service.dart';
 class AuthService extends ChangeNotifier {
   User? _currentUser;
   bool _isLoading = false;
+  String? _lastError;
   
   final AngelOneService _angelOneService = AngelOneService();
   
   User? get currentUser => _currentUser;
   bool get isLoading => _isLoading;
   bool get isLoggedIn => _currentUser != null;
+  String? get lastError => _lastError;
+  
+  // Clear last error message
+  void clearLastError() {
+    _lastError = null;
+    notifyListeners();
+  }
   
   Future<bool> login(String email, String password) async {
     _isLoading = true;
+    _lastError = null;
     notifyListeners();
     
     try {
+      // Initialize network info before login
+      await _angelOneService.initNetworkInfo();
+      
       // Login using Angel One API
       final response = await _angelOneService.login(email, password);
       
@@ -27,8 +40,8 @@ class AuthService extends ChangeNotifier {
         final profileData = await _angelOneService.getProfile();
         
         _currentUser = User(
-          id: profileData['clientcode'] ?? 'user123',
-          name: profileData['name'] ?? 'Demo User',
+          id: profileData['clientcode'] ?? '',
+          name: profileData['name'] ?? '',
           email: email,
         );
         
@@ -45,6 +58,7 @@ class AuthService extends ChangeNotifier {
       notifyListeners();
       return false;
     } catch (e) {
+      _lastError = e.toString();
       _isLoading = false;
       notifyListeners();
       return false;
@@ -52,34 +66,19 @@ class AuthService extends ChangeNotifier {
   }
   
   Future<bool> register(String name, String email, String password) async {
-    // Note: Angel One API might not provide direct registration
-    // This is just a placeholder for potential future implementation
+    // Note: SmartAPI might not provide direct registration
+    // You may need to direct users to the Angel One website for registration
     _isLoading = true;
+    _lastError = null;
     notifyListeners();
     
     try {
-      // In a real app with Angel One, you might need to direct users to their website for registration
-      // For now, we'll keep the mock implementation
-      if (name.isNotEmpty && email.isNotEmpty && password.isNotEmpty) {
-        _currentUser = User(
-          id: 'user123',
-          name: name,
-          email: email,
-        );
-        
-        // Store auth token in shared prefs
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('user', jsonEncode(_currentUser!.toJson()));
-        
-        _isLoading = false;
-        notifyListeners();
-        return true;
-      }
-      
+      _lastError = "Registration must be done on the Angel One website.";
       _isLoading = false;
       notifyListeners();
       return false;
     } catch (e) {
+      _lastError = e.toString();
       _isLoading = false;
       notifyListeners();
       return false;
@@ -87,16 +86,22 @@ class AuthService extends ChangeNotifier {
   }
   
   Future<void> logout() async {
+    _isLoading = true;
+    notifyListeners();
+    
     try {
       // Logout from Angel One API
       await _angelOneService.logout();
     } catch (e) {
+      _lastError = e.toString();
       // Continue with local logout even if API logout fails
     }
     
     _currentUser = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('user');
+    
+    _isLoading = false;
     notifyListeners();
   }
   
@@ -112,12 +117,22 @@ class AuthService extends ChangeNotifier {
         if (userStr != null && userStr.isNotEmpty) {
           final userData = jsonDecode(userStr);
           _currentUser = User.fromJson(userData);
-          notifyListeners();
-          return true;
+          
+          // Validate token by attempting to fetch profile
+          try {
+            await _angelOneService.getProfile();
+            notifyListeners();
+            return true;
+          } catch (e) {
+            // Token might be expired, clear session
+            await logout();
+            return false;
+          }
         }
       }
       return false;
     } catch (e) {
+      _lastError = e.toString();
       return false;
     }
   }

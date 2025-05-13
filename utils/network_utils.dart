@@ -17,6 +17,7 @@ class NetworkUtils {
       }
       return "127.0.0.1";
     } catch (e) {
+      print("Error getting local IP: $e");
       return "127.0.0.1";
     }
   }
@@ -30,6 +31,7 @@ class NetworkUtils {
       }
       return "0.0.0.0";
     } catch (e) {
+      print("Error getting public IP: $e");
       return "0.0.0.0";
     }
   }
@@ -46,7 +48,37 @@ class NetworkUtils {
   
   // Get MAC address (Note: This is a placeholder - getting actual MAC address 
   // requires platform-specific implementations and has privacy implications)
-  static String getMacAddressPlaceholder() {
-    return "00:00:00:00:00:00";
+  static Future<String> getMacAddress() async {
+    try {
+      // This is a simplified approach as getting actual MAC address
+      // has become restricted on modern platforms due to privacy concerns
+      final interfaces = await NetworkInterface.list();
+      for (var interface in interfaces) {
+        if (interface.name.contains('wlan0') || interface.name.contains('en0')) {
+          // Format MAC address to standard format
+          return interface.hardwareAddress
+              .map((e) => e.toRadixString(16).padLeft(2, '0'))
+              .join(':')
+              .toUpperCase();
+        }
+      }
+      return "00:00:00:00:00:00";
+    } catch (e) {
+      print("Error getting MAC address: $e");
+      return "00:00:00:00:00:00";
+    }
+  }
+  
+  // Get all network information needed for SmartAPI headers
+  static Future<Map<String, String>> getNetworkInfo() async {
+    final localIp = await getLocalIpAddress();
+    final publicIp = await getPublicIpAddress();
+    final macAddress = await getMacAddress();
+    
+    return {
+      'localIp': localIp,
+      'publicIp': publicIp,
+      'macAddress': macAddress,
+    };
   }
 }

@@ -2,8 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../components/navbar.dart';
-import '../components/watchlist_card.dart';
 import '../models/stock.dart';
+import '../services/angel_one_service.dart';
+import '../utils/formatters.dart';
 
 class WatchlistPage extends StatefulWidget {
   @override
@@ -13,6 +14,7 @@ class WatchlistPage extends StatefulWidget {
 class _WatchlistPageState extends State<WatchlistPage> {
   bool _isLoading = true;
   List<Stock> _watchlistStocks = [];
+  final AngelOneService _angelOneService = AngelOneService();
   
   @override
   void initState() {
@@ -21,14 +23,39 @@ class _WatchlistPageState extends State<WatchlistPage> {
   }
   
   Future<void> _loadWatchlist() async {
-    // Simulate API call
-    await Future.delayed(Duration(milliseconds: 800));
-    
-    // In a real app, this would fetch from an API
     setState(() {
-      _watchlistStocks = []; // This would be populated with actual watchlist data
-      _isLoading = false;
+      _isLoading = true;
     });
+    
+    try {
+      // For a real implementation, you would get the user's watchlist symbols
+      // For demo, we'll use some predefined symbols
+      List<String> watchlistSymbols = ['RELIANCE', 'TCS', 'INFY', 'HDFCBANK', 'ICICIBANK'];
+      
+      // Fetch market data for watchlist symbols
+      final stockData = await _angelOneService.getMarketData(watchlistSymbols);
+      
+      setState(() {
+        _watchlistStocks = stockData;
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Error loading watchlist: $e');
+      
+      // Show error or fallback to empty list
+      setState(() {
+        _watchlistStocks = [];
+        _isLoading = false;
+      });
+      
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to load watchlist: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
   
   @override
@@ -128,7 +155,63 @@ class _WatchlistPageState extends State<WatchlistPage> {
                       child: ListView.builder(
                         itemCount: _watchlistStocks.length,
                         itemBuilder: (context, index) {
-                          return WatchlistCard(stock: _watchlistStocks[index]);
+                          final stock = _watchlistStocks[index];
+                          return Card(
+                            margin: EdgeInsets.only(bottom: 12),
+                            elevation: 1,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            child: ListTile(
+                              onTap: () {
+                                Navigator.pushNamed(
+                                  context,
+                                  '/stock',
+                                  arguments: {'id': stock.id},
+                                );
+                              },
+                              title: Text(
+                                stock.symbol,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              subtitle: Text(stock.name),
+                              trailing: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    '₹${stock.currentPrice.toStringAsFixed(2)}',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4),
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: stock.change >= 0
+                                          ? Colors.green[100]
+                                          : Colors.red[100],
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      '${stock.change.toStringAsFixed(2)} (${formatShortPercentage(stock.changePercent)})',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: stock.change >= 0
+                                            ? Colors.green[700]
+                                            : Colors.red[700],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
                         },
                       ),
                     ),
@@ -137,6 +220,11 @@ class _WatchlistPageState extends State<WatchlistPage> {
             ),
           ),
         ],
+      ),
+      floatingActionButton: _isLoading ? null : FloatingActionButton(
+        onPressed: _loadWatchlist,
+        backgroundColor: Theme.of(context).primaryColor,
+        child: Icon(Icons.refresh),
       ),
     );
   }

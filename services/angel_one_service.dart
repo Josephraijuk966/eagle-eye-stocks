@@ -19,7 +19,7 @@ class AngelOneService {
   String _macAddress = "00:00:00:00:00:00";
   
   // API Key from Angel One
-  final String _apiKey = "YOUR_SMARTAPI_KEY"; // Replace with your API key
+  final String _apiKey = "6dMtspkM"; // Updated with provided API key
   
   // Initialize network info
   Future<void> initNetworkInfo() async {

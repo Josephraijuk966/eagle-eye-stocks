@@ -90,3 +90,20 @@ export interface Holding {
   pnl: number;
   pnlPercent: number;
 }
+
+// Angel One API specific types
+export interface AngelOneCredentials {
+  apiKey: string;
+  clientId: string;
+  password: string;
+  totp?: string;
+}
+
+export interface OrderParams {
+  symbol: string;
+  exchange: string;
+  quantity: number;
+  price?: number;
+  type: "MARKET" | "LIMIT";
+  side: "BUY" | "SELL";
+}

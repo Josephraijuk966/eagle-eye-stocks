@@ -2,7 +2,7 @@
 import { createContext, useState, useContext, useEffect, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { User, Session } from '@supabase/supabase-js';
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 interface AuthContextType {
   user: User | null;
@@ -50,31 +50,42 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signIn = async (email: string, password: string) => {
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      setIsLoading(true);
+      const { data, error } = await supabase.auth.signInWithPassword({ 
+        email, 
+        password,
+        options: {
+          // Ensure session persists
+          persistSession: true
+        }
+      });
       
       if (error) {
-        toast({
-          title: "Sign in failed",
+        toast.error("Sign in failed", {
           description: error.message,
-          variant: "destructive",
         });
         return { error, data: null };
       }
 
+      toast.success("Signed in successfully", {
+        description: "Welcome back!",
+      });
+      
       return { error: null, data: data.session };
     } catch (err) {
       const error = err as Error;
-      toast({
-        title: "Sign in error",
+      toast.error("Sign in error", {
         description: error.message,
-        variant: "destructive",
       });
       return { error, data: null };
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const signUp = async (email: string, password: string, firstName?: string, lastName?: string) => {
     try {
+      setIsLoading(true);
       const { data, error } = await supabase.auth.signUp({ 
         email, 
         password,
@@ -83,43 +94,43 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             first_name: firstName,
             last_name: lastName,
           },
+          // Ensure session persists
+          persistSession: true
         },
       });
       
       if (error) {
-        toast({
-          title: "Sign up failed",
+        toast.error("Sign up failed", {
           description: error.message,
-          variant: "destructive",
         });
         return { error, data: null };
       }
 
+      toast.success("Account created successfully");
+      
       return { error: null, data: data.session };
     } catch (err) {
       const error = err as Error;
-      toast({
-        title: "Sign up error",
+      toast.error("Sign up error", {
         description: error.message,
-        variant: "destructive",
       });
       return { error, data: null };
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const signOut = async () => {
     try {
+      setIsLoading(true);
       await supabase.auth.signOut();
-      toast({
-        title: "Signed out",
-        description: "You have been successfully signed out.",
-      });
+      toast.success("Signed out successfully");
     } catch (error) {
-      toast({
-        title: "Sign out failed",
+      toast.error("Sign out failed", {
         description: "Something went wrong. Please try again.",
-        variant: "destructive",
       });
+    } finally {
+      setIsLoading(false);
     }
   };
 

@@ -1,8 +1,10 @@
-
-export interface User {
+// Market Data Types
+export interface MarketIndex {
   id: string;
   name: string;
-  email: string;
+  value: number;
+  change: number;
+  changePercent: number;
 }
 
 export interface Stock {
@@ -11,14 +13,6 @@ export interface Stock {
   name: string;
   currentPrice: number;
   previousClose: number;
-  change: number;
-  changePercent: number;
-}
-
-export interface MarketIndex {
-  id: string;
-  name: string;
-  value: number;
   change: number;
   changePercent: number;
 }
@@ -32,17 +26,59 @@ export interface ChartData {
   value: number;
 }
 
-export interface ChartTimeRange {
-  value: string;
-  label: string;
+// User Types
+export interface User {
+  id: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  avatarUrl?: string;
 }
 
-export interface OrderType {
-  value: "market" | "limit" | "stopLoss";
-  label: string;
+export interface UserSettings {
+  theme: "light" | "dark";
+  language: string;
+  notificationsEnabled: boolean;
+  biometricEnabled: boolean;
+  riskLevel: "low" | "medium" | "high";
 }
 
-export interface TradeAction {
-  type: "buy" | "sell";
-  label: string;
+// Trading Strategy Types
+export interface TradingStrategy {
+  id: string;
+  name: string;
+  description?: string;
+  parameters: Record<string, any>;
+  isActive: boolean;
+  createdAt: Date;
+}
+
+export interface Order {
+  id: string;
+  symbol: string;
+  exchange: string;
+  quantity: number;
+  price: number;
+  type: "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT";
+  side: "BUY" | "SELL";
+  status: "OPEN" | "FILLED" | "CANCELED" | "REJECTED";
+  createdAt: Date;
+}
+
+export interface Portfolio {
+  value: number;
+  dayChange: number;
+  dayChangePercent: number;
+  holdings: Holding[];
+}
+
+export interface Holding {
+  symbol: string;
+  name: string;
+  quantity: number;
+  averagePrice: number;
+  currentPrice: number;
+  value: number;
+  pnl: number;
+  pnlPercent: number;
 }

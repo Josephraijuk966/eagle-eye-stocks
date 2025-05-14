@@ -13,6 +13,9 @@ import SignUp from "./pages/SignUp";
 import Dashboard from "./pages/Dashboard";
 import StockDetail from "./pages/StockDetail";
 import Watchlist from "./pages/Watchlist";
+import Portfolio from "./pages/Portfolio";
+import Orders from "./pages/Orders";
+import ApiConfig from "./pages/ApiConfig";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -70,6 +73,30 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <Watchlist />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/portfolio" 
+              element={
+                <ProtectedRoute>
+                  <Portfolio />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/orders" 
+              element={
+                <ProtectedRoute>
+                  <Orders />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/api-config" 
+              element={
+                <ProtectedRoute>
+                  <ApiConfig />
                 </ProtectedRoute>
               } 
             />

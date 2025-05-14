@@ -1,3 +1,4 @@
+
 // Market Data Types
 export interface MarketIndex {
   id: string;
@@ -24,6 +25,13 @@ export interface WatchlistItem extends Stock {
 export interface ChartData {
   time: string;
   value: number;
+}
+
+// Chart related types
+export interface ChartTimeRange {
+  label: string;
+  value: string;
+  days: number;
 }
 
 // User Types
